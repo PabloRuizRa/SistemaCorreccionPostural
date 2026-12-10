@@ -6,6 +6,8 @@ El programa analiza un **video grabado de una sentadilla** y genera un **video d
 
 > **¿Por qué video grabado y no tiempo real?** Mientras se hace el ejercicio es difícil mirar una pantalla. Al analizar el video después, se puede revisar la retroalimentación con calma y se procesan todos los fotogramas sin apuro. MediaPipe también permite el análisis en vivo, pero queda como trabajo futuro.
 
+El proyecto trabaja desde dos ángulos que se complementan. La **matemática biomecánica** convierte los puntos del cuerpo en ángulos, razones y desniveles con sentido clínico. La **visión computarizada con segmentación de datos** aprende de videos separados por tipo de ejecución. Más que un producto terminado, el repositorio sirve como guía de cómo construir un sistema de este tipo.
+
 ## Qué hace
 
 1. Detecta 33 puntos del cuerpo en cada fotograma con **MediaPipe Pose** (PoseLandmarker).
@@ -26,12 +28,14 @@ El programa analiza un **video grabado de una sentadilla** y genera un **video d
 | `entrenar_modelo.py` | Entrena el modelo y muestra la validación cruzada, la curva de aprendizaje y la matriz de confusión. Guarda `modelo_sentadilla_angulos.pkl`. |
 | `crear_dataset.py` | Recorre `dataset_videos/` y genera `dataset_angulos_sentadilla.csv`, con una fila por fotograma con pose detectada. Si falta `pose_landmarker_full.task`, lo descarga. |
 | `dataset_angulos_sentadilla.csv` | Atributos ya calculados: 45.969 fotogramas, 6 clases. |
+| `crear_dataset_v2.py`, `entrenar_modelo_v2.py`, `sistema_final_v2.py` | Versión 2, posterior a la tesis. Ver [Versión 2](#versión-2-posterior-a-la-tesis). |
+| `dataset_sentadilla_v2.csv` | Atributos de la versión 2, solo de los fotogramas dentro de cada repetición. |
 | `requirements.txt` | Versiones de las librerías con que se probó el sistema. |
 
 Estos archivos **no se incluyen** en el repositorio (ver `.gitignore`):
 
 - Los videos del dataset: pesan cerca de 2,6 GB y muestran el rostro de personas.
-- El modelo entrenado `modelo_sentadilla_angulos.pkl` (unos 98 MB): se genera con `entrenar_modelo.py`.
+- El modelo entrenado `modelo_sentadilla_angulos.pkl` (unos 98 MB): se genera con `entrenar_modelo.py`. Lo mismo vale para `modelo_sentadilla_v2.pkl`, que genera `entrenar_modelo_v2.py`.
 - El modelo de pose `pose_landmarker_full.task` (unos 9 MB): se descarga de Google.
 
 ## Requisitos
@@ -78,11 +82,11 @@ El archivo `.pkl` debe usarse con la misma versión de scikit-learn con que se c
 
 ### 3. Grabar el video
 
-- Cámara **de frente**, a la altura de la cadera y a unos 2 a 3 metros.
+- Cámara **de lado o en diagonal** a la persona, como en la mayoría de los videos del dataset. En ellos, el celular estaba sobre una mesa baja, inclinado hacia arriba, a unos 2 a 3 metros. De frente también funciona, pero el modelo vio pocos videos grabados así.
 - Cuerpo completo visible, de cabeza a pies, y **una sola persona** en el cuadro.
 - Buena iluminación y ropa que deje ver la posición de las rodillas.
-- Formato vertical. Si el video es horizontal, el programa lo gira 90° automáticamente.
-- Empieza de pie, haz las repeticiones y termina de pie.
+- Formato vertical. El programa gira 90° todo video que se lea más ancho que alto, porque algunos celulares guardan de costado los videos verticales. Por eso, un video grabado con el celular en horizontal quedaría girado.
+- Empieza de pie, haz las repeticiones y termina de pie. La versión 2 usa esos momentos de pie para calibrarse.
 
 Guarda el video como `video_usuario.mp4` en la carpeta del proyecto. También puedes cambiar el nombre en la variable `VIDEO_ENTRADA` de `sistema_final.py`.
 
@@ -156,10 +160,54 @@ python entrenar_modelo.py
 
 ## Limitaciones conocidas
 
-- Evalúa un solo ejercicio (sentadilla), con vista frontal y una persona por cuadro.
-- El dataset proviene de pocas personas e incluye grabaciones repetidas.
+- Evalúa un solo ejercicio (sentadilla), con la cámara de lado o en diagonal y una persona por cuadro.
+- En los videos del dataset aparecen solo dos personas, y la carpeta incluye copias exactas de varios videos (los archivos «- copia»).
+- `crear_dataset.py` no gira los videos horizontales, mientras que `sistema_final.py` sí lo hace. Por eso, 23 de los 166 videos distintos se entrenaron con la persona acostada en el cuadro.
+- En `sistema_final.py`, el filtro de ángulos para valgo y varo usa el ángulo de flexión de la rodilla, que durante el descenso no llega a 175°. Por eso el programa nunca muestra «RODILLAS ADENTRO».
 - La división entre entrenamiento y prueba se hizo por fotograma. Por eso, fotogramas casi idénticos de un mismo video pueden quedar en ambos conjuntos, y las métricas pueden ser optimistas frente a personas nuevas.
 - El siguiente paso es validar separando por video y por persona (por ejemplo, con `GroupKFold`) y ampliar el dataset.
+
+## Versión 2 (posterior a la tesis)
+
+La versión entregada con la tesis (`crear_dataset.py`, `entrenar_modelo.py` y `sistema_final.py`) se mantiene sin cambios. La versión 2 mejora el sistema aplicando la misma guía: matemática biomecánica más visión computarizada con segmentación de datos.
+
+### Qué cambia
+
+**Matemática biomecánica**
+
+- Cada medida se calibra con la postura de pie de la misma persona, tomada del propio video. Así deja de depender de la distancia a la cámara y de la contextura.
+- El ángulo de rodilla se calcula con las coordenadas 3D en metros que entrega MediaPipe (`pose_world_landmarks`).
+- Para valgo y varo se mide el desvío de cada rodilla respecto de la línea entre cadera y tobillo. El filtro de ángulos que bloqueaba el varo ya no existe.
+- La inclinación del torso se mide respecto de la postura de pie. Se suman medidas de profundidad (altura de la cadera sobre las rodillas) y de simetría (desnivel de cadera, hombros y rodillas, y desplazamiento lateral).
+
+**Datos y visión computarizada**
+
+- Se omiten las copias exactas de un mismo video (misma huella MD5).
+- Los videos que se leen horizontales se giran igual que en el programa, también al crear el dataset.
+- Cada video se segmenta en repeticiones. Una repetición empieza cuando las rodillas se doblan más de 25° respecto de la postura de pie.
+- El modelo se entrena solo con los fotogramas de las repeticiones y entrega un veredicto por repetición: el promedio de sus probabilidades.
+- La validación separa los datos por video (`StratifiedGroupKFold`, 5 grupos).
+
+### Cómo usarla
+
+```powershell
+python crear_dataset_v2.py
+python entrenar_modelo_v2.py
+python sistema_final_v2.py
+```
+
+- `crear_dataset_v2.py` necesita la carpeta `dataset_videos/` y tarda unos 15 minutos. Genera `dataset_sentadilla_v2.csv`, que ya viene en el repositorio, así que este paso es opcional.
+- `entrenar_modelo_v2.py` muestra la validación por video, el reporte por clase y la matriz de confusión por repetición, y guarda `modelo_sentadilla_v2.pkl`. **Cierra la ventana del gráfico para que el script termine.**
+- `sistema_final_v2.py` analiza `video_usuario.mp4` en dos pasadas. Primero detecta el cuerpo en todo el video; después calibra, separa las repeticiones, clasifica cada una y dibuja el reporte en `reporte_correccion_v2.mp4`. En la consola muestra el veredicto de cada repetición.
+
+En el reporte de la versión 2, el veredicto se mantiene durante toda la repetición y el panel superior muestra su número (`REP. 1`, `REP. 2`, …). Fuera de las repeticiones, el estado es *neutral*.
+
+### Límites de la versión 2
+
+- «Falta de profundidad» y «varo» son las clases que más cuesta reconocer, y también las que tienen menos videos distintos (13 y 18). En varios videos de falta de profundidad, la cadera baja casi tanto como en una sentadilla correcta, así que la diferencia es sutil.
+- En los datos siguen apareciendo solo dos personas. Separar por video no reemplaza una validación con personas nuevas.
+- Necesita el video completo y momentos de pie al inicio o al final, así que no sirve para análisis en vivo.
+- En dos videos de valgo no se detecta ninguna repetición, así que quedan fuera del dataset.
 
 ## Créditos
 
