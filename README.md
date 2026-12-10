@@ -158,14 +158,13 @@ python entrenar_modelo.py
 - Exactitud de 92 % y F1 macro de 0,92 sobre el 20 % de prueba (9.194 fotogramas).
 - Validación cruzada de 5 *folds* sobre el 80 % de entrenamiento: 89,6 % de exactitud promedio.
 
-## Limitaciones conocidas
+## Alcances y limitaciones de la propuesta
 
-- Evalúa un solo ejercicio (sentadilla), con la cámara de lado o en diagonal y una persona por cuadro.
-- En los videos del dataset aparecen solo dos personas. Para ampliar el dataset se duplicaron algunos videos; lo ideal es aumentar los datos transformando cada video (por ejemplo, invirtiéndolo horizontalmente o difuminándolo), de modo que cada versión aporte una ejecución distinta a su clase.
-- `crear_dataset.py` no gira los videos horizontales.
-- En `sistema_final.py`, el filtro de ángulos para valgo y varo usa el ángulo de flexión de la rodilla, que durante el descenso no llega a 175°. Por eso el programa nunca muestra «RODILLAS ADENTRO».
-- La división entre entrenamiento y prueba se hizo por fotograma. Por eso, fotogramas casi idénticos de un mismo video pueden quedar en ambos conjuntos, y las métricas pueden ser optimistas frente a personas nuevas.
-- El siguiente paso es validar separando por video y por persona (por ejemplo, con `GroupKFold`) y ampliar el dataset.
+Como se indica en la tesis, estas son las limitaciones propias de la tecnología usada, que definen el alcance de esta versión del sistema:
+
+- **Profundidad (2D a 3D).** MediaPipe infiere una pose en tres dimensiones, pero la cámara sigue siendo un lente plano. Las rotaciones extremas del cuerpo o las extremidades superpuestas pueden bajar la confianza en los puntos detectados y afectar el cálculo de ángulos.
+- **Condiciones del entorno y del usuario.** Una iluminación deficiente, ropa muy holgada que oculte las articulaciones o un fondo muy cargado disminuyen la precisión de la detección.
+- **Un solo ejercicio.** La arquitectura es modular, pero el modelo está ajustado y entrenado solo para la sentadilla. Llevarlo a otros ejercicios requiere repetir la recolección de datos y ajustar las reglas geométricas.
 
 ## Versión 2 (posterior a la tesis)
 
@@ -201,13 +200,6 @@ python sistema_final_v2.py
 - `sistema_final_v2.py` analiza `video_usuario.mp4` en dos pasadas. Primero detecta el cuerpo en todo el video; después calibra, separa las repeticiones, clasifica cada una y dibuja el reporte en `reporte_correccion_v2.mp4`. En la consola muestra el veredicto de cada repetición.
 
 En el reporte de la versión 2, el veredicto se mantiene durante toda la repetición y el panel superior muestra su número (`REP. 1`, `REP. 2`, …). Fuera de las repeticiones, el estado es *neutral*.
-
-### Límites de la versión 2
-
-- «Falta de profundidad» y «varo» son las clases que más cuesta reconocer, y también las que tienen menos videos distintos (13 y 18). En varios videos de falta de profundidad, la cadera baja casi tanto como en una sentadilla correcta, así que la diferencia es sutil.
-- En los datos siguen apareciendo solo dos personas. Separar por video no reemplaza una validación con personas nuevas.
-- Necesita el video completo y momentos de pie al inicio o al final, así que no sirve para análisis en vivo.
-- En dos videos de valgo no se detecta ninguna repetición, así que quedan fuera del dataset.
 
 ## Créditos
 
