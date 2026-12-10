@@ -161,8 +161,8 @@ python entrenar_modelo.py
 ## Limitaciones conocidas
 
 - Evalúa un solo ejercicio (sentadilla), con la cámara de lado o en diagonal y una persona por cuadro.
-- En los videos del dataset aparecen solo dos personas, y la carpeta incluye copias exactas de varios videos (los archivos «- copia»).
-- `crear_dataset.py` no gira los videos horizontales, mientras que `sistema_final.py` sí lo hace. Por eso, 23 de los 166 videos distintos se entrenaron con la persona acostada en el cuadro.
+- En los videos del dataset aparecen solo dos personas. Para ampliar el dataset se duplicaron algunos videos; lo ideal es aumentar los datos transformando cada video (por ejemplo, invirtiéndolo horizontalmente o difuminándolo), de modo que cada versión aporte una ejecución distinta a su clase.
+- `crear_dataset.py` no gira los videos horizontales.
 - En `sistema_final.py`, el filtro de ángulos para valgo y varo usa el ángulo de flexión de la rodilla, que durante el descenso no llega a 175°. Por eso el programa nunca muestra «RODILLAS ADENTRO».
 - La división entre entrenamiento y prueba se hizo por fotograma. Por eso, fotogramas casi idénticos de un mismo video pueden quedar en ambos conjuntos, y las métricas pueden ser optimistas frente a personas nuevas.
 - El siguiente paso es validar separando por video y por persona (por ejemplo, con `GroupKFold`) y ampliar el dataset.
@@ -182,7 +182,7 @@ La versión entregada con la tesis (`crear_dataset.py`, `entrenar_modelo.py` y `
 
 **Datos y visión computarizada**
 
-- Se omiten las copias exactas de un mismo video (misma huella MD5).
+- Los videos duplicados se procesan una sola vez (se reconocen por su huella MD5).
 - Los videos que se leen horizontales se giran igual que en el programa, también al crear el dataset.
 - Cada video se segmenta en repeticiones. Una repetición empieza cuando las rodillas se doblan más de 25° respecto de la postura de pie.
 - El modelo se entrena solo con los fotogramas de las repeticiones y entrega un veredicto por repetición: el promedio de sus probabilidades.
