@@ -1,0 +1,20 @@
+# Videos: pesan cerca de 2,6 GB y muestran el rostro de personas
+dataset_videos/
+*.mp4
+*.avi
+*.mov
+
+# Modelos binarios: se generan o se descargan (ver README)
+*.pkl
+*.task
+
+# Entorno de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Archivos del sistema
+Thumbs.db
+desktop.ini
+.DS_Store
